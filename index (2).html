@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A Python data analysis case study exploring the Forbes 2000 Global Companies dataset, including industry, geography, workforce and financial relationships.">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Forbes 2000 | Data Analysis Case Study</title>
+  <style>
+    :root {
+      --page: #f4f6fa;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fc;
+      --ink: #172033;
+      --muted: #69758a;
+      --line: #e5e9f1;
+      --blue: #4169e1;
+      --blue-dark: #294bb4;
+      --blue-soft: #edf2ff;
+      --violet: #7865d8;
+      --green: #19866b;
+      --shadow: 0 14px 38px rgba(30, 47, 82, .07);
+      --radius: 18px;
+      --content: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--page);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue); }
+    .container { width: min(var(--content), calc(100% - 44px)); margin: 0 auto; }
+    .site-header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,255,255,.92);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .header-inner {
+      width: min(var(--content), calc(100% - 44px)); min-height: 70px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 800; letter-spacing: .015em; white-space: nowrap; }
+    .brand-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: white; background: linear-gradient(145deg, var(--blue), var(--violet)); font-size: 17px; font-weight: 800; }
+    .nav { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px 20px; }
+    .nav a { color: #647087; text-decoration: none; font-size: 11px; font-weight: 750; letter-spacing: .055em; }
+    .nav a:hover { color: var(--blue); }
+    .hero { padding: 76px 0 56px; background: radial-gradient(circle at 85% 20%, rgba(120,101,216,.12), transparent 26%), linear-gradient(120deg, #fff 0%, #f2f5ff 100%); border-bottom: 1px solid var(--line); }
+    .eyebrow, .section-label { display: inline-flex; align-items: center; gap: 8px; color: var(--blue); font-size: 10px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 20px; height: 2px; border-radius: 2px; background: currentColor; }
+    h1 { max-width: 850px; margin: 18px 0 17px; font-size: clamp(40px, 6.5vw, 72px); line-height: 1.04; letter-spacing: -.055em; font-weight: 780; }
+    .hero h1 span { color: var(--blue); }
+    .hero-description { max-width: 730px; margin: 0; color: var(--muted); font-size: clamp(15px, 1.7vw, 18px); }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 26px; }
+    .tag { padding: 7px 11px; color: #52617a; background: white; border: 1px solid #e1e7f3; border-radius: 999px; font-size: 10px; font-weight: 750; letter-spacing: .035em; }
+    main { padding: 44px 0 82px; }
+    section { scroll-margin-top: 94px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin: 0 0 22px; }
+    .section-label { margin: 0 0 7px; color: var(--violet); }
+    h2 { margin: 0; font-size: clamp(27px, 3.3vw, 37px); line-height: 1.15; letter-spacing: -.04em; }
+    .section-intro { max-width: 520px; margin: 0; color: var(--muted); font-size: 13px; }
+    .overview-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin: 28px 0 22px; }
+    .metric { min-height: 142px; padding: 21px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 5px 20px rgba(30,47,82,.035); }
+    .metric-label { display: block; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .metric-value { display: block; margin: 13px 0 4px; color: var(--ink); font-size: clamp(28px, 3vw, 38px); line-height: 1; letter-spacing: -.05em; font-weight: 780; }
+    .metric-note { color: #8993a4; font-size: 11px; }
+    .summary-panel { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; align-items: center; padding: 24px 27px; background: var(--blue-soft); border: 1px solid #dce5ff; border-radius: var(--radius); }
+    .summary-panel strong { color: var(--blue-dark); font-size: 21px; line-height: 1.25; letter-spacing: -.025em; }
+    .summary-panel p { margin: 0; color: #596783; font-size: 13px; }
+    .analysis-section { margin-top: 65px; }
+    .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+    .chart-card { min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .chart-card.full { grid-column: 1 / -1; }
+    .card-head { padding: 21px 23px 0; }
+    .chart-number { color: var(--blue); font-size: 10px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+    h3 { margin: 5px 0 6px; font-size: 20px; line-height: 1.25; letter-spacing: -.025em; }
+    .card-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .chart-image { display: grid; place-items: center; min-height: 250px; padding: 16px 20px 22px; }
+    .chart-image img { display: block; width: 100%; height: auto; max-height: 510px; object-fit: contain; }
+    .chart-card:not(.full) .chart-image img { max-height: 390px; }
+    .code-panel { margin: 0 18px 20px; overflow: hidden; border: 1px solid #e1e6ef; border-radius: 12px; background: #f8faff; }
+    .code-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; color: #66738a; background: #f0f3fa; border-bottom: 1px solid #e1e6ef; font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+    .code-dots { display: flex; gap: 5px; }
+    .code-dots i { width: 7px; height: 7px; border-radius: 50%; background: #c5cddd; }
+    pre { margin: 0; padding: 16px 17px; overflow-x: auto; color: #26344d; font: 12px/1.7 "SFMono-Regular", Consolas, "Liberation Mono", monospace; tab-size: 4; }
+    code { font-family: inherit; }
+    .code-comment { color: #71839d; }
+    .code-keyword { color: #7655c8; }
+    .code-string { color: #16836b; }
+    .code-function { color: #2866c7; }
+    .finding { margin: 0 20px 20px; padding: 13px 15px; color: #56637b; background: #f5f7fc; border-left: 3px solid var(--violet); border-radius: 0 9px 9px 0; font-size: 12px; }
+    .finding strong { color: var(--ink); }
+    .results-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .result-card { padding: 23px; color: white; background: linear-gradient(135deg,#253b70,#4169e1); border-radius: var(--radius); }
+    .result-card:nth-child(2) { background: linear-gradient(135deg,#5546a7,#8370e3); }
+    .result-card .result-label { color: rgba(255,255,255,.72); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .result-card strong { display: block; margin: 9px 0; font-size: 38px; line-height: 1; letter-spacing: -.05em; }
+    .result-card p { margin: 0; color: rgba(255,255,255,.82); font-size: 12px; }
+    .interpretation { padding: 23px 25px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .interpretation h3 { margin-top: 0; }
+    .interpretation p, .interpretation li { color: var(--muted); font-size: 13px; }
+    .interpretation ul { margin-bottom: 0; padding-left: 19px; }
+    .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .method-card { padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+    .method-card h3 { margin-top: 6px; }
+    .method-card p, .method-card li { color: var(--muted); font-size: 12px; }
+    .method-card ul { padding-left: 18px; }
+    .source-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-top: 18px; padding: 23px 25px; background: #eaf0ff; border: 1px solid #dce5ff; border-radius: var(--radius); }
+    .source-panel p { max-width: 720px; margin: 5px 0 0; color: #62708c; font-size: 12px; }
+    .source-link { display: inline-flex; align-items: center; gap: 8px; padding: 11px 15px; color: white; background: var(--blue); border-radius: 10px; text-decoration: none; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .source-link:hover { background: var(--blue-dark); }
+    footer { padding: 26px 20px; color: #8993a6; background: #172033; text-align: center; font-size: 11px; }
+    footer strong { color: #dce5ff; }
+    @media (max-width: 850px) {
+      .header-inner { align-items: flex-start; flex-direction: column; justify-content: center; gap: 8px; padding: 12px 0; }
+      .nav { justify-content: flex-start; gap: 8px 15px; }
+      .overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .summary-panel { grid-template-columns: 1fr; gap: 9px; }
+    }
+    @media (max-width: 620px) {
+      .container, .header-inner { width: min(var(--content), calc(100% - 28px)); }
+      .hero { padding: 55px 0 42px; }
+      .brand { font-size: 11px; }
+      .nav { gap: 7px 12px; }
+      .nav a { font-size: 9px; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+      .chart-grid, .results-grid, .method-grid { grid-template-columns: 1fr; }
+      .chart-card.full { grid-column: auto; }
+      .overview-grid { gap: 9px; }
+      .metric { min-height: 118px; padding: 15px; }
+      .metric-value { font-size: 29px; }
+      .chart-image { min-height: 180px; padding: 10px 12px 16px; }
+      .card-head { padding: 18px 18px 0; }
+      .code-panel { margin: 0 12px 14px; }
+      pre { font-size: 11px; padding: 13px; }
+      .finding { margin: 0 13px 15px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top"><span class="brand-icon">D</span><span>DATA ANALYSIS / CASE STUDY</span></a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#overview">OVERVIEW</a>
+        <a href="#industry">INDUSTRY &amp; GEOGRAPHY</a>
+        <a href="#workforce">WORKFORCE</a>
+        <a href="#financials">FINANCIAL ANALYSIS</a>
+        <a href="#methodology">METHODOLOGY</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container">
+      <div class="eyebrow">Python data analysis · Forbes 2000</div>
+      <h1>Understanding the<br><span>world’s largest companies.</span></h1>
+      <p class="hero-description">An exploratory analysis of the Forbes 2000 Global Companies dataset. This case study examines the distribution of companies across industries and countries, compares workforce size, and investigates the relationship between employee count and revenue.</p>
+      <div class="hero-tags">
+        <span class="tag">2,000 global companies</span>
+        <span class="tag">2022 ranking</span>
+        <span class="tag">Python · Pandas · Seaborn</span>
+        <span class="tag">Correlation · Linear regression</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <section id="overview">
+      <div class="section-heading">
+        <div><p class="section-label">01 / Executive overview</p><h2>What does the dataset reveal?</h2></div>
+        <p class="section-intro">The central question is whether the number of employees in a company is related to its revenue. The analysis begins with a descriptive overview of the companies represented in the ranking.</p>
+      </div>
+      <div class="overview-grid">
+        <article class="metric"><span class="metric-label">Companies in dataset</span><strong class="metric-value">2,000</strong><span class="metric-note">Forbes Global 2000 list</span></article>
+        <article class="metric"><span class="metric-label">Dataset variables</span><strong class="metric-value">11</strong><span class="metric-note">Company and financial fields</span></article>
+        <article class="metric"><span class="metric-label">Reported correlation</span><strong class="metric-value">0.578</strong><span class="metric-note">Employees and revenue</span></article>
+        <article class="metric"><span class="metric-label">Reported R-squared</span><strong class="metric-value">0.457</strong><span class="metric-note">Linear regression model</span></article>
+      </div>
+      <div class="summary-panel">
+        <strong>Research question</strong>
+        <p>Does a company’s workforce size have a relationship with its revenue? The original analysis reports a positive correlation and a linear regression model. The results describe an association in the dataset; they do not demonstrate that increasing employee numbers causes revenue to increase.</p>
+      </div>
+    </section>
+
+    <section class="analysis-section" id="industry">
+      <div class="section-heading">
+        <div><p class="section-label">02 / Industry &amp; geography</p><h2>Where are the companies?</h2></div>
+        <p class="section-intro">The first two visualisations examine the industry composition of the list and the countries with the highest number of represented companies.</p>
+      </div>
+      <div class="chart-grid">
+        <article class="chart-card">
+          <div class="card-head"><span class="chart-number">Analysis 01 · Industry distribution</span><h3>Companies by industry</h3><p>A count of companies in each industry, ordered by frequency.</p></div>
+          <div class="chart-image"><img src="assets/bar.png" alt="Bar chart showing number of companies in each industry" loading="lazy"></div>
+          <div class="code-panel"><div class="code-title"><span>Python code · Seaborn count plot</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre><code>plt.figure(figsize=(15,15))
+sns.countplot(
+    data=Forbes_data,
+    x="Industry",
+    order=Forbes_data['Industry'].value_counts().index
+)
+plt.tight_layout()
+plt.xticks(rotation=90, fontsize='x-small')
+plt.ylabel("Number of companies", fontsize=10)
+plt.xlabel("Industry", fontsize=10)
+plt.title("Number of companies per industry", fontsize=30)
+plt.show()</code></pre></div>
+        </article>
+        <article class="chart-card">
+          <div class="card-head"><span class="chart-number">Analysis 02 · Country distribution</span><h3>Top 10 countries</h3><p>The percentage distribution among the ten countries with the most companies in the dataset.</p></div>
+          <div class="chart-image"><img src="assets/pie.png" alt="Pie chart showing top ten countries by number of companies" loading="lazy"></div>
+          <div class="code-panel"><div class="code-title"><span>Python code · Country frequency</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre><code>Forbes_data['Country'].value_counts()[:10].plot(
+    kind='pie',
+    autopct='%1.1f%%',
+    shadow=True,
+    explode=[0.1,0,0,0,0,0,0,0,0,0]
+)
+plt.title('Top 10 Countries with most companies', fontsize=30)
+fig = plt.gcf()
+fig.set_size_inches(7,7)
+plt.show()</code></pre></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="analysis-section" id="workforce">
+      <div class="section-heading">
+        <div><p class="section-label">03 / Workforce profile</p><h2>People, scale and company age</h2></div>
+        <p class="section-intro">These visualisations look at the companies with the largest reported workforces and the founding-year distribution of companies in the dataset.</p>
+      </div>
+      <div class="chart-grid">
+        <article class="chart-card full">
+          <div class="card-head"><span class="chart-number">Analysis 03 · Employment</span><h3>The 20 largest employers</h3><p>A horizontal bar chart comparing the total employee counts of the top 20 companies.</p></div>
+          <div class="chart-image"><img src="assets/barh.png" alt="Horizontal bar chart of top twenty companies based on total employees" loading="lazy"></div>
+          <div class="code-panel"><div class="code-title"><span>Python code · Employee ranking</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre><code>plt.figure(figsize=(15,5))
+Forbes_data.groupby(company_top20)['Total Employees'].sum()\
+    .sort_values(ascending=True).plot(kind='barh', color='red')
+plt.title('Top 20 Companies based on Total Employees', fontsize=30)
+plt.xlabel('Total Employees(1=100000 thousand)', fontsize=10)
+plt.ylabel('Company Name', fontsize=10)
+plt.show()</code></pre></div>
+          <div class="finding"><strong>Implementation note:</strong> this original snippet assumes that <code>company_top20</code> has already been defined in an earlier notebook cell. That variable definition is not included in the supplied HTML.</div>
+        </article>
+        <article class="chart-card full">
+          <div class="card-head"><span class="chart-number">Analysis 04 · Founding year</span><h3>When were the companies founded?</h3><p>A histogram showing the distribution of company founding years after excluding records with a zero value.</p></div>
+          <div class="chart-image"><img src="assets/histo.png" alt="Histogram showing companies by year founded" loading="lazy"></div>
+          <div class="code-panel"><div class="code-title"><span>Python code · Founding-year histogram</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre><code>Forbes_data = Forbes_data.loc[~(Forbes_data['Year Founded'] == 0)]
+
+plt.figure(figsize=(15,15))
+sns.histplot(data=Forbes_data, x='Year Founded')
+plt.title('Companies by year founded', fontsize=30)
+plt.show()</code></pre></div>
+          <div class="finding"><strong>Data treatment:</strong> records where <code>Year Founded</code> equals zero are removed before this histogram is created. In the original workflow, this changes <code>Forbes_data</code> for subsequent analysis cells as well.</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="analysis-section" id="financials">
+      <div class="section-heading">
+        <div><p class="section-label">04 / Financial analysis</p><h2>Exploring financial relationships</h2></div>
+        <p class="section-intro">The correlation matrix compares five financial and workforce variables. The regression analysis then focuses on revenue as the outcome and total employees as the explanatory variable.</p>
+      </div>
+      <div class="chart-grid">
+        <article class="chart-card">
+          <div class="card-head"><span class="chart-number">Analysis 05 · Correlation matrix</span><h3>How do the metrics relate?</h3><p>Pairwise correlations among revenue, profits, assets, market value and total employees.</p></div>
+          <div class="chart-image"><img src="assets/corre.png" alt="Correlation heatmap for revenue, profits, assets, market value and total employees" loading="lazy"></div>
+          <div class="code-panel"><div class="code-title"><span>Python code · Correlation heatmap</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre><code>correlation_matrix = Forbes_data[[
+    'Revenue (Billions)',
+    'Profits (Billions)',
+    'Assets (Billions)',
+    'Market Value (Billions)',
+    'Total Employees'
+]]
+
+correlation_matrix = correlation_matrix.corr()
+
+axis_corr = sns.heatmap(
+    correlation_matrix,
+    vmin=-1, vmax=1, center=0,
+    cmap=sns.diverging_palette(50, 500, n=500),
+    square=True
+)
+plt.show()</code></pre></div>
+        </article>
+        <article class="chart-card">
+          <div class="card-head"><span class="chart-number">Analysis 06 · Linear regression</span><h3>Revenue versus employees</h3><p>A scatterplot and fitted linear trend line showing the relationship investigated in the project.</p></div>
+          <div class="chart-image"><img src="assets/scatter.png" alt="Scatterplot and fitted regression line showing revenue versus total employees" loading="lazy"></div>
+          <div class="code-panel"><div class="code-title"><span>Python code · Linear trend line</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre><code>x = Forbes_data['Total Employees']
+y = Forbes_data['Revenue (Billions)']
+
+slope, intercept, r, p, std_err = stats.linregress(x, y)
+
+def myfunc(x):
+    return slope * x + intercept
+
+mymodel = list(map(myfunc, x))
+
+plt.scatter(x, y)
+plt.plot(x, mymodel)
+plt.ylim(ymin=0, ymax=600)
+plt.xlim(xmin=0, xmax=3000000)
+plt.title("Revenue vs Total Employees", fontsize=30)
+plt.xlabel("Total Employees(1=100000 thousand)")
+plt.ylabel("Revenue (Billions)")
+plt.show()</code></pre></div>
+        </article>
+      </div>
+
+      <div class="results-grid">
+        <article class="result-card"><span class="result-label">Reported correlation coefficient</span><strong>r = 0.578</strong><p>The original project reports a positive relationship between employee count and revenue.</p></article>
+        <article class="result-card"><span class="result-label">Reported coefficient of determination</span><strong>R² = 0.457</strong><p>The reported model accounts for approximately 45.7% of the variation in revenue in the fitted sample.</p></article>
+      </div>
+
+      <article class="chart-card full">
+        <div class="card-head"><span class="chart-number">Model output · OLS regression</span><h3>Regression summary</h3><p>The original Statsmodels ordinary least squares output for revenue as the dependent variable and total employees as the explanatory variable.</p></div>
+        <div class="chart-image"><img src="assets/regression.png" alt="Statsmodels ordinary least squares regression summary output" loading="lazy"></div>
+        <div class="code-panel"><div class="code-title"><span>Python code · Statsmodels OLS</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre><code>Forbes_data.rename(
+    columns={
+        'Total Employees': 'TotalEmployees',
+        'Revenue (Billions)': 'Revenue'
+    },
+    inplace=True
+)
+
+model = smf.ols('Revenue ~ TotalEmployees', data=Forbes_data)
+results = model.fit()
+print(results.summary())</code></pre></div>
+        <div class="finding"><strong>Statistical interpretation:</strong> the original text says the p-value is zero and interprets this as no relationship. Those statements conflict. A p-value displayed as 0.000 is usually rounded; a sufficiently small p-value is evidence against a zero-slope null hypothesis, not evidence of no relationship. The exact p-value should be read from the regression output.</div>
+      </article>
+
+      <article class="interpretation" style="margin-top:18px">
+        <h3>How to read the regression findings</h3>
+        <ul>
+          <li><strong>Coefficient:</strong> the original write-up reports a coefficient of approximately 0.0003. Its practical interpretation depends on the units used for employee count and revenue.</li>
+          <li><strong>R-squared:</strong> the reported value of 0.457 means the fitted linear model explains 45.7% of the observed variation in revenue in the sample.</li>
+          <li><strong>Association is not causation:</strong> workforce size alone does not explain all differences in company revenue. Industry, business model, productivity, assets and other factors may also matter.</li>
+        </ul>
+      </article>
+
+      <div class="code-panel" style="margin:18px 0 0">
+        <div class="code-title"><span>Original correlation calculation shown in the source HTML</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+        <pre><code>print(np.corrcoef(
+    correlation_matrix['Revenue (Billions)'],
+    correlation_matrix['Total Employees']
+)[0,1])</code></pre>
+      </div>
+      <div class="finding" style="margin:12px 0 0"><strong>Calculation check:</strong> in the supplied code, <code>correlation_matrix</code> has already been converted into a 5 × 5 correlation matrix. Applying <code>np.corrcoef</code> to two columns of that matrix does not calculate the direct employee-versus-revenue correlation from the original company observations. To independently verify the reported <code>r = 0.578</code>, calculate the correlation from the original two data columns before replacing the dataframe with its correlation matrix.</div>
+    </section>
+
+    <section class="analysis-section" id="methodology">
+      <div class="section-heading">
+        <div><p class="section-label">05 / Methodology &amp; dataset</p><h2>Data, fields and tools</h2></div>
+        <p class="section-intro">The project uses a web-scraped dataset of the Forbes 2000 Global Companies and Python libraries for data preparation, visualisation and statistical modelling.</p>
+      </div>
+      <div class="method-grid">
+        <article class="method-card">
+          <span class="chart-number">Dataset overview</span>
+          <h3>About the data</h3>
+          <p>The source dataset contains 2,000 companies ranked using four measures: sales, profits, assets and market value. The supplied project describes 11 columns:</p>
+          <ul>
+            <li><strong>2022 Ranking:</strong> organisation's current-year ranking</li>
+            <li><strong>Organization Name:</strong> organisation name</li>
+            <li><strong>Industry:</strong> main industry category</li>
+            <li><strong>Country:</strong> country of origin</li>
+            <li><strong>Year Founded:</strong> year the organisation was founded</li>
+            <li><strong>CEO:</strong> chief executive officer</li>
+            <li><strong>Revenue, Profits, Assets, Market Value:</strong> values in billions</li>
+            <li><strong>Total Employees:</strong> reported number of employees</li>
+          </ul>
+        </article>
+        <article class="method-card">
+          <span class="chart-number">Tools &amp; data treatment</span>
+          <h3>Python workflow</h3>
+          <p>The original code imports and uses:</p>
+          <ul>
+            <li><strong>Pandas:</strong> CSV loading and dataframe operations</li>
+            <li><strong>NumPy:</strong> numerical operations</li>
+            <li><strong>Matplotlib &amp; Seaborn:</strong> charts and visualisation</li>
+            <li><strong>SciPy:</strong> linear regression statistics</li>
+            <li><strong>Statsmodels:</strong> ordinary least squares regression</li>
+          </ul>
+          <p>The source notes that some employee values are zero because the information was not shown in the Forbes list or disclosed by the company. Records with a zero founding year were excluded from the founding-year histogram.</p>
+        </article>
+      </div>
+      <div class="code-panel" style="margin:18px 0 0">
+        <div class="code-title"><span>Original data loading code</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+        <pre><code>import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+import seaborn as sns
+import random
+from scipy import stats
+import statsmodels.formula.api as smf
+
+Forbes_data = pd.read_csv("Forbes_2000.csv", sep=",", header=0)</code></pre>
+      </div>
+      <div class="source-panel">
+        <div><span class="section-label">Original dataset source</span><h3>Forbes 2000 Global Companies</h3><p>Dataset attributed in the original project to Rakkesh Arv on Kaggle. The charts and reported statistical results on this page are retained from the supplied project.</p></div>
+        <a class="source-link" href="https://www.kaggle.com/datasets/rakkesharv/forbes-2000-global-companies" target="_blank" rel="noopener noreferrer">View dataset <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer><strong>Forbes 2000 Global Companies</strong> · Python data analysis case study · 2022 dataset</footer>
+</body>
+</html>
